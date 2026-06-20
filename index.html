@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>野生动物救助站管理系统</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: #f0f4f0;
+            color: #2c3e2c;
+        }
+        header {
+            background: linear-gradient(135deg, #2d5a3d, #4a7c59);
+            color: white;
+            padding: 20px 30px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+        }
+        header h1 {
+            font-size: 24px;
+            font-weight: 600;
+        }
+        header p {
+            font-size: 14px;
+            opacity: 0.9;
+            margin-top: 4px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 20px auto;
+            padding: 0 20px;
+        }
+        .tabs {
+            display: flex;
+            gap: 4px;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #d0ddd0;
+        }
+        .tab {
+            padding: 10px 20px;
+            background: #e8efe8;
+            border: none;
+            border-radius: 6px 6px 0 0;
+            cursor: pointer;
+            font-size: 14px;
+            color: #5a6c5a;
+            transition: all 0.2s;
+        }
+        .tab:hover {
+            background: #d8e5d8;
+        }
+        .tab.active {
+            background: white;
+            color: #2d5a3d;
+            font-weight: 600;
+            position: relative;
+            top: 2px;
+        }
+        .tab.active::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: white;
+        }
+        .panel {
+            display: none;
+            background: white;
+            border-radius: 8px;
+            padding: 24px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+        }
+        .panel.active {
+            display: block;
+        }
+        .panel h2 {
+            font-size: 18px;
+            color: #2d5a3d;
+            margin-bottom: 16px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #e0e8e0;
+        }
+        .form-row {
+            display: flex;
+            gap: 16px;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+        }
+        .form-group {
+            flex: 1;
+            min-width: 180px;
+        }
+        .form-group label {
+            display: block;
+            font-size: 13px;
+            color: #5a6c5a;
+            margin-bottom: 6px;
+            font-weight: 500;
+        }
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid #c0d0c0;
+            border-radius: 6px;
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            border-color: #4a7c59;
+            box-shadow: 0 0 0 3px rgba(74,124,89,0.1);
+        }
+        .btn {
+            padding: 8px 20px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: background 0.2s;
+        }
+        .btn-primary {
+            background: #4a7c59;
+            color: white;
+        }
+        .btn-primary:hover {
+            background: #3d6a4a;
+        }
+        .btn-secondary {
+            background: #e0e8e0;
+            color: #2d5a3d;
+        }
+        .btn-secondary:hover {
+            background: #d0ddd0;
+        }
+        .btn-danger {
+            background: #c0392b;
+            color: white;
+        }
+        .btn-danger:hover {
+            background: #a93226;
+        }
+        .btn-small {
+            padding: 4px 12px;
+            font-size: 12px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 16px;
+        }
+        th, td {
+            padding: 10px 12px;
+            text-align: left;
+            border-bottom: 1px solid #e8efe8;
+            font-size: 14px;
+        }
+        th {
+            background: #f5f8f5;
+            color: #2d5a3d;
+            font-weight: 600;
+            font-size: 13px;
+        }
+        tr:hover {
+            background: #f8faf8;
+        }
+        .status-badge {
+            display: inline-block;
+            padding: 2px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+        .status-救治中 { background: #fff3cd; color: #856404; }
+        .status-待放归 { background: #d1ecf1; color: #0c5460; }
+        .status-已放归 { background: #d4edda; color: #155724; }
+        .status-已死亡 { background: #f8d7da; color: #721c24; }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+        .stat-card {
+            background: linear-gradient(135deg, #f0f7f0, #e0efe0);
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+        }
+        .stat-card .label {
+            font-size: 13px;
+            color: #5a6c5a;
+            margin-bottom: 8px;
+        }
+        .stat-card .value {
+            font-size: 28px;
+            font-weight: 700;
+            color: #2d5a3d;
+        }
+        .message {
+            padding: 10px 16px;
+            border-radius: 6px;
+            margin-bottom: 16px;
+            font-size: 14px;
+            display: none;
+        }
+        .message.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .message.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .action-buttons {
+            display: flex;
+            gap: 6px;
+        }
+        .section-title {
+            font-size: 16px;
+            color: #2d5a3d;
+            margin: 20px 0 12px 0;
+            font-weight: 600;
+        }
+        .detail-row {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+        .detail-row .label {
+            color: #7a8c7a;
+            min-width: 80px;
+        }
+        .detail-row .value {
+            color: #2c3e2c;
+            font-weight: 500;
+        }
+        .modal-backdrop {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.4);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+        .modal-backdrop.show {
+            display: flex;
+        }
+        .modal {
+            background: white;
+            border-radius: 8px;
+            padding: 24px;
+            max-width: 500px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+        .modal h3 {
+            font-size: 18px;
+            color: #2d5a3d;
+            margin-bottom: 16px;
+        }
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: #9aac9a;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>🌿 野生动物救助站管理系统</h1>
+        <p>伤病动物接收与救治管理平台</p>
+    </header>
+
+    <div class="container">
+        <div class="tabs">
+            <button class="tab active" data-tab="dashboard">数据概览</button>
+            <button class="tab" data-tab="animals">动物档案</button>
+            <button class="tab" data-tab="treatment">救治记录</button>
+            <button class="tab" data-tab="release">放归登记</button>
+            <button class="tab" data-tab="death">死亡记录</button>
+        </div>
+
+        <div id="msg-success" class="message success"></div>
+        <div id="msg-error" class="message error"></div>
+
+        <div class="panel active" id="panel-dashboard">
+            <h2>数据概览</h2>
+            
+            <h3 class="section-title">本月各类别动物接收数量</h3>
+            <div class="stats-grid" id="monthly-stats">
+            </div>
+
+            <h3 class="section-title">救治中 & 待放归动物</h3>
+            <div id="active-animals-list">
+            </div>
+        </div>
+
+        <div class="panel" id="panel-animals">
+            <h2>动物档案</h2>
+            
+            <h3 class="section-title">新增动物</h3>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>救助编号</label>
+                    <input type="text" id="animal-id" placeholder="如：A2024001">
+                </div>
+                <div class="form-group">
+                    <label>物种</label>
+                    <input type="text" id="animal-species" placeholder="如：东北虎">
+                </div>
+                <div class="form-group">
+                    <label>类别</label>
+                    <select id="animal-category">
+                        <option value="鸟类">鸟类</option>
+                        <option value="兽类">兽类</option>
+                        <option value="爬行类">爬行类</option>
+                        <option value="两栖类">两栖类</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>受伤原因</label>
+                    <select id="animal-injury">
+                        <option value="车祸">车祸</option>
+                        <option value="猎捕">猎捕</option>
+                        <option value="疾病">疾病</option>
+                        <option value="不明">不明</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>入站日期</label>
+                    <input type="date" id="animal-arrival">
+                </div>
+            </div>
+            <button class="btn btn-primary" onclick="addAnimal()">添加动物档案</button>
+
+            <h3 class="section-title">全部动物</h3>
+            <div class="form-row">
+                <div class="form-group" style="max-width: 200px;">
+                    <label>状态筛选</label>
+                    <select id="animal-filter" onchange="loadAnimals()">
+                        <option value="">全部</option>
+                        <option value="救治中">救治中</option>
+                        <option value="待放归">待放归</option>
+                        <option value="已放归">已放归</option>
+                        <option value="已死亡">已死亡</option>
+                    </select>
+                </div>
+            </div>
+            <div id="animals-table-wrap">
+            </div>
+        </div>
+
+        <div class="panel" id="panel-treatment">
+            <h2>救治记录</h2>
+            
+            <h3 class="section-title">新增救治记录</h3>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>动物救助编号</label>
+                    <input type="text" id="treatment-animal-id" placeholder="输入救助编号">
+                </div>
+                <div class="form-group">
+                    <label>救治日期</label>
+                    <input type="date" id="treatment-date">
+                </div>
+                <div class="form-group">
+                    <label>负责兽医</label>
+                    <input type="text" id="treatment-vet" placeholder="兽医姓名">
+                </div>
+                <div class="form-group">
+                    <label>费用（分）</label>
+                    <input type="number" id="treatment-cost" value="0" min="0">
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>处置措施</label>
+                    <textarea id="treatment-measures" rows="3" placeholder="详细描述处置措施"></textarea>
+                </div>
+            </div>
+            <button class="btn btn-primary" onclick="addTreatment()">添加救治记录</button>
+
+            <h3 class="section-title">救治记录列表</h3>
+            <div class="form-row">
+                <div class="form-group" style="max-width: 250px;">
+                    <label>按动物筛选</label>
+                    <input type="text" id="treatment-filter" placeholder="输入救助编号筛选" oninput="loadTreatments()">
+                </div>
+            </div>
+            <div id="treatments-table-wrap">
+            </div>
+        </div>
+
+        <div class="panel" id="panel-release">
+            <h2>放归登记</h2>
+            <p style="color: #5a6c5a; margin-bottom: 16px; font-size: 14px;">
+                注：只有<strong>待放归</strong>状态的动物才能登记放归
+            </p>
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label>动物救助编号</label>
+                    <input type="text" id="release-animal-id" placeholder="输入救助编号">
+                </div>
+                <div class="form-group">
+                    <label>放归日期</label>
+                    <input type="date" id="release-date">
+                </div>
+            </div>
+            <button class="btn btn-primary" onclick="registerRelease()">登记放归</button>
+
+            <h3 class="section-title">待放归动物列表</h3>
+            <div id="waiting-release-list">
+            </div>
+        </div>
+
+        <div class="panel" id="panel-death">
+            <h2>死亡记录</h2>
+            <p style="color: #5a6c5a; margin-bottom: 16px; font-size: 14px;">
+                注：只有<strong>救治中</strong>和<strong>待放归</strong>状态的动物才能记录死亡
+            </p>
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label>动物救助编号</label>
+                    <input type="text" id="death-animal-id" placeholder="输入救助编号">
+                </div>
+                <div class="form-group">
+                    <label>死亡日期</label>
+                    <input type="date" id="death-date">
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>死亡原因</label>
+                    <textarea id="death-cause" rows="3" placeholder="描述死亡原因"></textarea>
+                </div>
+            </div>
+            <button class="btn btn-danger" onclick="registerDeath()">记录死亡</button>
+        </div>
+    </div>
+
+    <div class="modal-backdrop" id="modal-detail">
+        <div class="modal">
+            <h3>动物详情</h3>
+            <div id="modal-content"></div>
+            <div class="modal-actions">
+                <button class="btn btn-secondary" onclick="closeModal()">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = '';
+
+        function showMessage(msg, type) {
+            const el = document.getElementById('msg-' + type);
+            el.textContent = msg;
+            el.style.display = 'block';
+            setTimeout(() => {
+                el.style.display = 'none';
+            }, 3000);
+        }
+
+        function todayStr() {
+            const d = new Date();
+            return d.toISOString().split('T')[0];
+        }
+
+        function formatCost(fen) {
+            const yuan = (fen / 100).toFixed(2);
+            return '¥' + yuan;
+        }
+
+        document.querySelectorAll('.tab').forEach(tab => {
+            tab.addEventListener('click', function() {
+                const tabName = this.dataset.tab;
+                document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+                this.classList.add('active');
+                document.getElementById('panel-' + tabName).classList.add('active');
+                
+                if (tabName === 'dashboard') loadDashboard();
+                if (tabName === 'animals') loadAnimals();
+                if (tabName === 'treatment') loadTreatments();
+                if (tabName === 'release') loadWaitingRelease();
+            });
+        });
+
+        async function apiGet(url) {
+            const res = await fetch(API_BASE + url);
+            return await res.json();
+        }
+
+        async function apiPost(url, data) {
+            const res = await fetch(API_BASE + url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+            return await res.json();
+        }
+
+        async function loadDashboard() {
+            const statsRes = await apiGet('/api/stats/monthly-category');
+            const stats = statsRes.data || {};
+            const categories = ['鸟类', '兽类', '爬行类', '两栖类'];
+            let html = '';
+            categories.forEach(cat => {
+                html += `<div class="stat-card">
+                    <div class="label">${cat}</div>
+                    <div class="value">${stats[cat] || 0}</div>
+                </div>`;
+            });
+            document.getElementById('monthly-stats').innerHTML = html;
+
+            const activeRes = await apiGet('/api/animals/active');
+            const animals = activeRes.data || [];
+            if (animals.length === 0) {
+                document.getElementById('active-animals-list').innerHTML = '<div class="empty-state">暂无救治中或待放归的动物</div>';
+                return;
+            }
+            let table = '<table><thead><tr><th>救助编号</th><th>物种</th><th>类别</th><th>受伤原因</th><th>入站日期</th><th>状态</th></tr></thead><tbody>';
+            animals.forEach(a => {
+                table += `<tr>
+                    <td>${a.id}</td>
+                    <td>${a.species}</td>
+                    <td>${a.category}</td>
+                    <td>${a.injury_cause}</td>
+                    <td>${a.arrival_date}</td>
+                    <td><span class="status-badge status-${a.status}">${a.status}</span></td>
+                </tr>`;
+            });
+            table += '</tbody></table>';
+            document.getElementById('active-animals-list').innerHTML = table;
+        }
+
+        async function addAnimal() {
+            const id = document.getElementById('animal-id').value.trim();
+            const species = document.getElementById('animal-species').value.trim();
+            const category = document.getElementById('animal-category').value;
+            const injury = document.getElementById('animal-injury').value;
+            const arrival = document.getElementById('animal-arrival').value;
+
+            if (!id || !species || !arrival) {
+                showMessage('请填写完整信息', 'error');
+                return;
+            }
+
+            const res = await apiPost('/api/animals', {
+                id: id,
+                species: species,
+                category: category,
+                injury_cause: injury,
+                arrival_date: arrival
+            });
+
+            if (res.success) {
+                showMessage('添加成功', 'success');
+                document.getElementById('animal-id').value = '';
+                document.getElementById('animal-species').value = '';
+                loadAnimals();
+            } else {
+                showMessage(res.message || '添加失败', 'error');
+            }
+        }
+
+        async function loadAnimals() {
+            const filter = document.getElementById('animal-filter').value;
+            let url = '/api/animals';
+            if (filter) url += '?status=' + encodeURIComponent(filter);
+            const res = await apiGet(url);
+            const animals = res.data || [];
+
+            if (animals.length === 0) {
+                document.getElementById('animals-table-wrap').innerHTML = '<div class="empty-state">暂无动物档案</div>';
+                return;
+            }
+
+            let table = '<table><thead><tr><th>救助编号</th><th>物种</th><th>类别</th><th>受伤原因</th><th>入站日期</th><th>状态</th><th>操作</th></tr></thead><tbody>';
+            animals.forEach(a => {
+                table += `<tr>
+                    <td>${a.id}</td>
+                    <td>${a.species}</td>
+                    <td>${a.category}</td>
+                    <td>${a.injury_cause}</td>
+                    <td>${a.arrival_date}</td>
+                    <td><span class="status-badge status-${a.status}">${a.status}</span></td>
+                    <td>
+                        <div class="action-buttons">
+                            <button class="btn btn-secondary btn-small" onclick="showAnimalDetail('${a.id}')">详情</button>
+                            ${a.status === '救治中' ? `<button class="btn btn-primary btn-small" onclick="updateStatus('${a.id}', '待放归')">转为待放归</button>` : ''}
+                        </div>
+                    </td>
+                </tr>`;
+            });
+            table += '</tbody></table>';
+            document.getElementById('animals-table-wrap').innerHTML = table;
+        }
+
+        async function showAnimalDetail(id) {
+            const res = await apiGet('/api/animals/' + id);
+            const animal = res.data;
+            if (!animal) return;
+
+            const treatRes = await apiGet('/api/treatments?animal_id=' + id);
+            const treatments = treatRes.data || [];
+
+            let html = `<div class="detail-row"><div class="label">救助编号</div><div class="value">${animal.id}</div></div>
+                <div class="detail-row"><div class="label">物种</div><div class="value">${animal.species}</div></div>
+                <div class="detail-row"><div class="label">类别</div><div class="value">${animal.category}</div></div>
+                <div class="detail-row"><div class="label">受伤原因</div><div class="value">${animal.injury_cause}</div></div>
+                <div class="detail-row"><div class="label">入站日期</div><div class="value">${animal.arrival_date}</div></div>
+                <div class="detail-row"><div class="label">状态</div><div class="value"><span class="status-badge status-${animal.status}">${animal.status}</span></div></div>
+                
+                <h3 class="section-title">救治记录</h3>`;
+            
+            if (treatments.length === 0) {
+                html += '<div class="empty-state" style="padding: 20px;">暂无救治记录</div>';
+            } else {
+                html += '<table style="margin-top:8px;"><thead><tr><th>日期</th><th>处置措施</th><th>兽医</th><th>费用</th></tr></thead><tbody>';
+                treatments.forEach(t => {
+                    html += `<tr><td>${t.treatment_date}</td><td>${t.measures}</td><td>${t.veterinarian}</td><td>${formatCost(t.cost)}</td></tr>`;
+                });
+                html += '</tbody></table>';
+            }
+
+            document.getElementById('modal-content').innerHTML = html;
+            document.getElementById('modal-detail').classList.add('show');
+        }
+
+        function closeModal() {
+            document.getElementById('modal-detail').classList.remove('show');
+        }
+
+        async function updateStatus(id, status) {
+            if (!confirm(`确定将 ${id} 的状态改为 ${status} 吗？`)) return;
+            const res = await apiPost('/api/animals/status', { animal_id: id, status: status });
+            if (res.success) {
+                showMessage('状态更新成功', 'success');
+                loadAnimals();
+            } else {
+                showMessage(res.message || '更新失败', 'error');
+            }
+        }
+
+        async function addTreatment() {
+            const animalId = document.getElementById('treatment-animal-id').value.trim();
+            const date = document.getElementById('treatment-date').value;
+            const measures = document.getElementById('treatment-measures').value.trim();
+            const vet = document.getElementById('treatment-vet').value.trim();
+            const cost = parseInt(document.getElementById('treatment-cost').value) || 0;
+
+            if (!animalId || !date || !measures || !vet) {
+                showMessage('请填写完整信息', 'error');
+                return;
+            }
+
+            const res = await apiPost('/api/treatments', {
+                animal_id: animalId,
+                treatment_date: date,
+                measures: measures,
+                veterinarian: vet,
+                cost: cost
+            });
+
+            if (res.success) {
+                showMessage('添加成功', 'success');
+                document.getElementById('treatment-animal-id').value = '';
+                document.getElementById('treatment-measures').value = '';
+                document.getElementById('treatment-vet').value = '';
+                document.getElementById('treatment-cost').value = '0';
+                loadTreatments();
+            } else {
+                showMessage(res.message || '添加失败', 'error');
+            }
+        }
+
+        async function loadTreatments() {
+            const filter = document.getElementById('treatment-filter').value.trim();
+            let url = '/api/treatments';
+            if (filter) url += '?animal_id=' + encodeURIComponent(filter);
+            const res = await apiGet(url);
+            const records = res.data || [];
+
+            if (records.length === 0) {
+                document.getElementById('treatments-table-wrap').innerHTML = '<div class="empty-state">暂无救治记录</div>';
+                return;
+            }
+
+            let table = '<table><thead><tr><th>ID</th><th>动物编号</th><th>救治日期</th><th>处置措施</th><th>负责兽医</th><th>费用</th></tr></thead><tbody>';
+            records.forEach(t => {
+                table += `<tr>
+                    <td>${t.id}</td>
+                    <td>${t.animal_id}</td>
+                    <td>${t.treatment_date}</td>
+                    <td>${t.measures}</td>
+                    <td>${t.veterinarian}</td>
+                    <td>${formatCost(t.cost)}</td>
+                </tr>`;
+            });
+            table += '</tbody></table>';
+            document.getElementById('treatments-table-wrap').innerHTML = table;
+        }
+
+        async function registerRelease() {
+            const animalId = document.getElementById('release-animal-id').value.trim();
+            const date = document.getElementById('release-date').value;
+
+            if (!animalId || !date) {
+                showMessage('请填写完整信息', 'error');
+                return;
+            }
+
+            if (!confirm(`确定登记 ${animalId} 放归吗？`)) return;
+
+            const res = await apiPost('/api/release', {
+                animal_id: animalId,
+                release_date: date
+            });
+
+            if (res.success) {
+                showMessage('放归登记成功', 'success');
+                document.getElementById('release-animal-id').value = '';
+                loadWaitingRelease();
+            } else {
+                showMessage(res.message || '登记失败', 'error');
+            }
+        }
+
+        async function loadWaitingRelease() {
+            const res = await apiGet('/api/animals?status=' + encodeURIComponent('待放归'));
+            const animals = res.data || [];
+
+            if (animals.length === 0) {
+                document.getElementById('waiting-release-list').innerHTML = '<div class="empty-state">暂无待放归动物</div>';
+                return;
+            }
+
+            let table = '<table><thead><tr><th>救助编号</th><th>物种</th><th>类别</th><th>入站日期</th><th>操作</th></tr></thead><tbody>';
+            animals.forEach(a => {
+                table += `<tr>
+                    <td>${a.id}</td>
+                    <td>${a.species}</td>
+                    <td>${a.category}</td>
+                    <td>${a.arrival_date}</td>
+                    <td><button class="btn btn-primary btn-small" onclick="quickRelease('${a.id}')">快速登记放归</button></td>
+                </tr>`;
+            });
+            table += '</tbody></table>';
+            document.getElementById('waiting-release-list').innerHTML = table;
+        }
+
+        function quickRelease(id) {
+            document.getElementById('release-animal-id').value = id;
+            document.getElementById('release-date').value = todayStr();
+        }
+
+        async function registerDeath() {
+            const animalId = document.getElementById('death-animal-id').value.trim();
+            const date = document.getElementById('death-date').value;
+            const cause = document.getElementById('death-cause').value.trim();
+
+            if (!animalId || !date || !cause) {
+                showMessage('请填写完整信息', 'error');
+                return;
+            }
+
+            if (!confirm(`确定记录 ${animalId} 死亡吗？此操作不可撤销。`)) return;
+
+            const res = await apiPost('/api/death', {
+                animal_id: animalId,
+                death_date: date,
+                death_cause: cause
+            });
+
+            if (res.success) {
+                showMessage('死亡记录成功', 'success');
+                document.getElementById('death-animal-id').value = '';
+                document.getElementById('death-cause').value = '';
+            } else {
+                showMessage(res.message || '记录失败', 'error');
+            }
+        }
+
+        function init() {
+            const today = todayStr();
+            document.getElementById('animal-arrival').value = today;
+            document.getElementById('treatment-date').value = today;
+            document.getElementById('release-date').value = today;
+            document.getElementById('death-date').value = today;
+            loadDashboard();
+        }
+
+        init();
+    </script>
+</body>
+</html>
