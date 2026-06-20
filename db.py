@@ -4,6 +4,10 @@ from datetime import datetime
 
 DB_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'wildlife.db')
 
+VALID_CATEGORIES = ('鸟类', '兽类', '爬行类', '两栖类')
+VALID_INJURY_CAUSES = ('车祸', '猎捕', '疾病', '不明')
+VALID_STATUSES = ('救治中', '待放归', '已放归', '已死亡')
+
 def get_conn():
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
@@ -60,15 +64,24 @@ def init_db():
     conn.close()
 
 def add_animal(animal_id, species, category, injury_cause, arrival_date):
+    if category not in VALID_CATEGORIES:
+        return False, f'无效的类别，可选值：{"/".join(VALID_CATEGORIES)}'
+    if injury_cause not in VALID_INJURY_CAUSES:
+        return False, f'无效的受伤原因，可选值：{"/".join(VALID_INJURY_CAUSES)}'
+
     conn = get_conn()
-    c = conn.cursor()
-    c.execute(
-        'INSERT INTO animals (id, species, category, injury_cause, arrival_date, status) VALUES (?, ?, ?, ?, ?, ?)',
-        (animal_id, species, category, injury_cause, arrival_date, '救治中')
-    )
-    conn.commit()
+    try:
+        c = conn.cursor()
+        c.execute(
+            'INSERT INTO animals (id, species, category, injury_cause, arrival_date, status) VALUES (?, ?, ?, ?, ?, ?)',
+            (animal_id, species, category, injury_cause, arrival_date, '救治中')
+        )
+        conn.commit()
+    except sqlite3.IntegrityError as e:
+        conn.close()
+        return False, str(e)
     conn.close()
-    return True
+    return True, '添加成功'
 
 def get_animals(status=None):
     conn = get_conn()
@@ -134,10 +147,14 @@ def register_release(animal_id, release_date):
         return False, '只有待放归状态的动物才能登记放归'
     
     conn = get_conn()
-    c = conn.cursor()
-    c.execute('INSERT INTO release_records (animal_id, release_date) VALUES (?, ?)', (animal_id, release_date))
-    c.execute("UPDATE animals SET status = '已放归' WHERE id = ?", (animal_id,))
-    conn.commit()
+    try:
+        with conn:
+            c = conn.cursor()
+            c.execute('INSERT INTO release_records (animal_id, release_date) VALUES (?, ?)', (animal_id, release_date))
+            c.execute("UPDATE animals SET status = '已放归' WHERE id = ?", (animal_id,))
+    except Exception as e:
+        conn.close()
+        return False, str(e)
     conn.close()
     return True, '放归登记成功'
 
@@ -149,21 +166,19 @@ def register_death(animal_id, death_date, death_cause):
         return False, '只有救治中和待放归状态的动物才能记录死亡'
     
     conn = get_conn()
-    c = conn.cursor()
     try:
-        c.execute('BEGIN')
-        c.execute(
-            'INSERT INTO death_records (animal_id, death_date, death_cause) VALUES (?, ?, ?)',
-            (animal_id, death_date, death_cause)
-        )
-        c.execute("UPDATE animals SET status = '已死亡' WHERE id = ?", (animal_id,))
-        conn.commit()
-        conn.close()
-        return True, '死亡记录成功'
+        with conn:
+            c = conn.cursor()
+            c.execute(
+                'INSERT INTO death_records (animal_id, death_date, death_cause) VALUES (?, ?, ?)',
+                (animal_id, death_date, death_cause)
+            )
+            c.execute("UPDATE animals SET status = '已死亡' WHERE id = ?", (animal_id,))
     except Exception as e:
-        conn.rollback()
         conn.close()
         return False, str(e)
+    conn.close()
+    return True, '死亡记录成功'
 
 def get_monthly_category_stats():
     now = datetime.now()

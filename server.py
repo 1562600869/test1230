@@ -100,12 +100,13 @@ class RequestHandler(BaseHTTPRequestHandler):
                 category = data['category']
                 injury_cause = data['injury_cause']
                 arrival_date = data['arrival_date']
-                db.add_animal(animal_id, species, category, injury_cause, arrival_date)
-                self.send_json({'success': True, 'message': '添加成功'})
+                success, msg = db.add_animal(animal_id, species, category, injury_cause, arrival_date)
+                if success:
+                    self.send_json({'success': True, 'message': msg})
+                else:
+                    self.send_json({'success': False, 'message': msg}, 400)
             except KeyError as e:
                 self.send_json({'success': False, 'message': f'缺少字段: {e}'}, 400)
-            except Exception as e:
-                self.send_json({'success': False, 'message': str(e)}, 400)
             return
 
         if path == '/api/treatments':
